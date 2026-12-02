@@ -278,6 +278,12 @@ module.exports = {
         dpom.mapped_at,
 
         -- =========================================
+        --  Patient Diet Master 
+        -- =========================================
+
+        pdm.diet_id,
+        pdm.diet_name,
+        -- =========================================
         -- Item Count
         -- =========================================
         COUNT(
@@ -503,6 +509,19 @@ module.exports = {
     LEFT JOIN fb_nurse_station_master ns
         ON ns.fb_ns_code = bed.fb_ns_code
 
+
+    -- =========================================
+    -- Patient Diet Plan
+    -- =========================================
+        LEFT JOIN patient_diet_plan pdp
+            ON pdp.admission_id =  ip.fb_ip_no
+            AND pdp.is_active = 1
+            AND pdp.diet_status = 'ACTIVE'
+
+        LEFT JOIN patient_diet_master pdm
+            ON pdm.diet_id = pdp.diet_id
+            AND pdp.diet_type <> 'NPO'
+
     -- =========================================
     -- Today's Processed Batches
     -- =========================================
@@ -544,7 +563,10 @@ module.exports = {
         dt.type_slno,
         dpb.kitchen_status,
         dpb.processed_at,
-        dpom.mapped_at
+        dpom.mapped_at,
+
+        pdm.diet_id,
+        pdm.diet_name
 
     ORDER BY
         co.canteen_order_id DESC,

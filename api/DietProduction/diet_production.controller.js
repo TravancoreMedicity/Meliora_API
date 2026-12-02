@@ -297,10 +297,9 @@ module.exports = {
         );
     },
 
-getAllOrderStatusDetail: (req, res) => {
+    getAllOrderStatusDetail: (req, res) => {
         getAllOrderStatusDetail((err, result) => {
             if (err) {
-
                 return res.status(200).json({
                     success: 0,
                     message: "Error in Fetching Production Maping"
@@ -314,17 +313,17 @@ getAllOrderStatusDetail: (req, res) => {
             })
         })
     },
-      getBatches: (req, res) => {
-         const { employeeId } = req.params;
+    getBatches: (req, res) => {
+        const { employeeId } = req.params;
 
 
-           if (!employeeId || isNaN(Number(employeeId))) {
-                return res.status(200).json({
-                    success: 0,
-                    message: "Invalid employee ID"
-                });
-            }
-        getBatches(employeeId,(err, result) => {
+        if (!employeeId || isNaN(Number(employeeId))) {
+            return res.status(200).json({
+                success: 0,
+                message: "Invalid employee ID"
+            });
+        }
+        getBatches(employeeId, (err, result) => {
             if (err) {
                 return res.status(200).json({
                     success: 0,
@@ -340,39 +339,7 @@ getAllOrderStatusDetail: (req, res) => {
         })
     },
     createBatch: (req, res) => {
-    const {
-        production_date,
-        type_id,
-        remarks,
-        batch_mode,
-        kitchen_status,
-        batch_status,
-        processed_by,
-        processed_at
-    } = req.body;
-
-    if (
-        !production_date ||
-        !type_id ||
-        isNaN(Number(type_id)) ||
-        !processed_by ||
-        isNaN(Number(processed_by))
-    ) {
-        return res.status(200).json({
-            success: 0,
-            message: "Invalid batch details"
-        });
-    }
-
-    if (batch_mode !== "DIRECT_DELIVERY") {
-        return res.status(200).json({
-            success: 0,
-            message: "Invalid batch mode"
-        });
-    }
-
-    createBatch(
-        {
+        const {
             production_date,
             type_id,
             remarks,
@@ -381,61 +348,93 @@ getAllOrderStatusDetail: (req, res) => {
             batch_status,
             processed_by,
             processed_at
-        },
-        (err, result) => {
-            if (err) {
-                console.error("Create Batch Error:", err);
+        } = req.body;
 
-                return res.status(200).json({
-                    success: 0,
-                    message: "Error creating production batch"
-                });
-            }
-
+        if (
+            !production_date ||
+            !type_id ||
+            isNaN(Number(type_id)) ||
+            !processed_by ||
+            isNaN(Number(processed_by))
+        ) {
             return res.status(200).json({
-                success: 1,
-                message: "Production batch created successfully",
-                batch_id: result.insertId
+                success: 0,
+                message: "Invalid batch details"
             });
         }
-    );
-},
 
- completeBatch : (req, res) => {
-    const {
-        batch_id,
-        completed_by
-    } = req.body;
+        if (batch_mode !== "DIRECT_DELIVERY") {
+            return res.status(200).json({
+                success: 0,
+                message: "Invalid batch mode"
+            });
+        }
 
-    if (!batch_id || !completed_by) {
-        return res.status(200).json({
-            success: 0,
-            message: "Batch ID and employee ID are required"
-        });
-    };
+        createBatch(
+            {
+                production_date,
+                type_id,
+                remarks,
+                batch_mode,
+                kitchen_status,
+                batch_status,
+                processed_by,
+                processed_at
+            },
+            (err, result) => {
+                if (err) {
+                    console.error("Create Batch Error:", err);
 
-    completeBatch(
-        {
+                    return res.status(200).json({
+                        success: 0,
+                        message: "Error creating production batch"
+                    });
+                }
+
+                return res.status(200).json({
+                    success: 1,
+                    message: "Production batch created successfully",
+                    batch_id: result.insertId
+                });
+            }
+        );
+    },
+
+    completeBatch: (req, res) => {
+        const {
             batch_id,
             completed_by
-        },
-        (err, result) => {
-            if (err) {
-                console.error("Complete Batch Error:", err);
+        } = req.body;
 
+        if (!batch_id || !completed_by) {
+            return res.status(200).json({
+                success: 0,
+                message: "Batch ID and employee ID are required"
+            });
+        };
+
+        completeBatch(
+            {
+                batch_id,
+                completed_by
+            },
+            (err, result) => {
+                if (err) {
+                    console.error("Complete Batch Error:", err);
+
+                    return res.status(200).json({
+                        success: 0,
+                        message: "Error completing delivery batch"
+                    });
+                }
                 return res.status(200).json({
-                    success: 0,
-                    message: "Error completing delivery batch"
+                    success: 1,
+                    message: "Delivery batch completed successfully"
                 });
             }
-            return res.status(200).json({
-                success: 1,
-                message: "Delivery batch completed successfully"
-            });
-        }
-    );
-},
-    
+        );
+    },
+
 
 
 };

@@ -1244,20 +1244,34 @@ WHERE bed.fb_ns_code IN (?)
 
     getPlanRemarksDetails: (plan_id, callback) => {
         const sql = `
-                    SELECT 
-                        remarks, patient_id, admission_id, plan_id, diet_status
-                    FROM
-                        patient_diet_plan
-                    WHERE
-                        plan_id = ? AND is_active = 1`;
-        pool.query(
-            sql,
-            [plan_id],
-            (err, results) => {
-                if (err) return callback(err);
-                return callback(null, results);
-            }
-        );
+        SELECT
+            pdp.remarks,
+            pdp.patient_id,
+            pdp.admission_id,
+            pdp.plan_id,
+            pdp.diet_status,
+
+            pda.remarks AS dietitian_remarks,
+            pda.status AS dietitian_status,
+            pda.assigned_to,
+            pda.assigned_by,
+            pda.assigned_at
+
+        FROM patient_diet_plan pdp
+
+        LEFT JOIN patient_diet_assignment pda
+            ON pda.plan_id = pdp.plan_id
+            AND pda.is_current = 1
+
+        WHERE
+            pdp.plan_id = ?
+            AND pdp.is_active = 1
+    `;
+
+        pool.query(sql, [plan_id], (err, results) => {
+            if (err) return callback(err);
+            return callback(null, results);
+        });
     },
 
     getTotalIpPatientList: (callBack) => {
@@ -1396,5 +1410,28 @@ WHERE bed.fb_ns_code IN (?)
             }
         );
     },
+
+    updateDieticianRemarks: (data, callback) => {
+        const { plan_id, remark } = data;
+        const sql = `
+        UPDATE patient_diet_assignment
+        SET
+            remarks = ?
+        WHERE
+            plan_id = ?
+            AND is_current = 1
+    `;
+
+        pool.query(
+            sql,
+            [remark, plan_id],
+            (err, results) => {
+                if (err) return callback(err);
+
+                return callback(null, results);
+            }
+        );
+    },
+
 
 };

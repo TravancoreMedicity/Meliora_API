@@ -433,6 +433,7 @@ ORDER BY
 
                     ig.item_group_id,
                     ig.group_name,
+                    ig.group_code,
 
                     -- CATEGORY DETAILS
 

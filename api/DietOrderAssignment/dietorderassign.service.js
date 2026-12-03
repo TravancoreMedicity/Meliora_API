@@ -133,9 +133,6 @@ module.exports = {
             orders
         } = data;
 
-
-
-
         const query = (connection, sql, values = []) => {
             return new Promise((resolve, reject) => {
                 connection.query(sql, values, (err, result) => {
@@ -6035,9 +6032,6 @@ ORDER BY dmc.created_at
             details
         } = payload;
 
-        console.log({
-            bill
-        });
 
 
         // --------------------------------------------------

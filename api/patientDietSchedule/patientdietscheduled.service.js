@@ -269,6 +269,124 @@ module.exports = {
         });
     },
 
+    getAllNursingStationDetails: (callBack) => {
+
+        const query = `
+        
+WITH LatestDietPlan AS (
+    SELECT
+        plan_id,
+        admission_id,
+        diet_id,
+        diet_type,
+        diet_status,
+        is_active,
+        ROW_NUMBER() OVER (
+            PARTITION BY admission_id
+            ORDER BY
+                COALESCE(start_date, created_at) DESC,
+                plan_id DESC
+        ) AS rn
+    FROM patient_diet_plan
+),
+
+PatientDiet AS (
+    SELECT
+        ns.fb_nurse_stn_slno,
+        ns.fb_ns_code,
+        ns.fb_ns_name,
+        a.fb_ip_no,
+
+        CASE
+            WHEN dp.diet_type = 'NPO' THEN 'NPO'
+            ELSE dm.diet_name
+        END AS diet_name
+
+    FROM fb_nurse_station_master ns
+
+    INNER JOIN fb_bed b
+        ON b.fb_ns_code = ns.fb_ns_code
+
+    INNER JOIN fb_ipadmiss a
+        ON CAST(a.fb_bd_code AS CHAR) = b.fb_bd_code
+        AND a.fb_ipd_disc IS NULL
+
+    INNER JOIN LatestDietPlan dp
+        ON dp.admission_id = a.fb_ip_no
+        AND dp.rn = 1
+        AND dp.is_active = 1
+        AND dp.diet_status = 'ACTIVE'
+
+    LEFT JOIN patient_diet_master dm
+        ON dm.diet_id = dp.diet_id
+
+    WHERE
+        dp.diet_type = 'NPO'
+        OR (
+            dp.diet_type = 'DIET'
+            AND dp.diet_id IS NOT NULL
+            AND dm.diet_name IS NOT NULL
+        )
+),
+
+DietCounts AS (
+    SELECT
+        fb_nurse_stn_slno,
+        fb_ns_code,
+        fb_ns_name,
+        diet_name,
+        COUNT(DISTINCT fb_ip_no) AS patient_count
+
+    FROM PatientDiet
+
+    GROUP BY
+        fb_nurse_stn_slno,
+        fb_ns_code,
+        fb_ns_name,
+        diet_name
+),
+
+StationSummary AS (
+    SELECT
+        fb_nurse_stn_slno,
+        SUM(patient_count) AS total_patients,
+
+        JSON_ARRAYAGG(
+            JSON_OBJECT(
+                'diet_name', diet_name,
+                'patient_count', patient_count
+            )
+        ) AS diets
+
+    FROM DietCounts
+
+    GROUP BY fb_nurse_stn_slno
+)
+
+SELECT
+    ns.fb_nurse_stn_slno AS nurse_station_id,
+    ns.fb_ns_code,
+    ns.fb_ns_name,
+
+    COALESCE(ss.total_patients, 0) AS total_patients,
+
+    COALESCE(ss.diets, JSON_ARRAY()) AS diets
+
+FROM fb_nurse_station_master ns
+
+LEFT JOIN StationSummary ss
+    ON ss.fb_nurse_stn_slno = ns.fb_nurse_stn_slno
+
+ORDER BY ns.fb_ns_name;
+    `;
+
+        pool.query(query, [], (err, results) => {
+            if (err) return callBack(err);
+            return callBack(null, results);
+        });
+    },
+
+
 
 
 

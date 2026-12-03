@@ -8,7 +8,8 @@ const {
     cancelSchedule,
     deactivateSchedule,
     getPatientProcesssedFood,
-    ServedSchedule
+    ServedSchedule,
+    getAllNursingStationDetails
 } = require('./patientdietscheduled.controller');
 
 router.post("/schedule/list", checkToken, schedulePatientDietDetail);
@@ -20,9 +21,9 @@ router.post("/schedule/cancel", checkToken, cancelSchedule);
 router.post("/schedule/deactivate", checkToken, deactivateSchedule);
 router.post("/schedule/serve", checkToken, ServedSchedule);
 
-router.post('/schedule/processfood',checkToken,getPatientProcesssedFood)
+router.post('/schedule/processfood', checkToken, getPatientProcesssedFood)
 
-
+router.get('/getallNursingStaions', checkToken, getAllNursingStationDetails)
 
 
 

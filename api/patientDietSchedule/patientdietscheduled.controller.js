@@ -5,7 +5,8 @@ const {
     cancelScheduleService,
     deactivateScheduleService,
     getPatientProcesssedFood,
-    ServedSchedule
+    ServedSchedule,
+    getAllNursingStationDetails
 } = require('./patientdietscheduled.service');
 
 
@@ -213,7 +214,27 @@ module.exports = {
                 message: "Schedule Deactivated Successfully"
             });
         });
+    },
+    getAllNursingStationDetails: (req, res) => {
+
+        getAllNursingStationDetails((err, results) => {
+            if (err) {
+                return res.status(500).json({
+                    success: 0,
+                    message: err
+                });
+            }
+
+            return res.status(200).json({
+                success: 2,
+                data: results,
+                message: "Nursing Station Fetch SuccessFully"
+            });
+        });
     }
+
+
+
 
 };
 

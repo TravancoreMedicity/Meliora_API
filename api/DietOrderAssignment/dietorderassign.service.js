@@ -8434,11 +8434,13 @@ ORDER BY pbd.billing_detail_id;
             remarks,
         } = data;
 
+        const roundAmount = (value) => Math.round(Number(value) || 0);
+
         if (!Array.isArray(payments) || payments.length === 0) {
             return callback(new Error("Payment details are missing"));
         }
 
-        const requestedAmount = Number(amount);
+        const requestedAmount = roundAmount(amount);
 
         if (!Number.isFinite(requestedAmount) || requestedAmount <= 0) {
             return callback(new Error("Invalid payment amount"));
@@ -8505,16 +8507,11 @@ ORDER BY pbd.billing_detail_id;
                      */
 
                     const calculatedTotal = payments.reduce(
-                        (sum, payment) =>
-                            sum + Number(payment?.amount || 0),
+                        (sum, payment) => sum + roundAmount(payment?.amount),
                         0
                     );
 
-                    if (
-                        !Number.isFinite(calculatedTotal) ||
-                        Number(calculatedTotal.toFixed(2)) !==
-                        Number(requestedAmount.toFixed(2))
-                    ) {
+                    if (calculatedTotal !== requestedAmount) {
                         return rollback(
                             new Error(
                                 `Payment amount mismatch. Expected ${requestedAmount}, received ${calculatedTotal}`
@@ -8660,7 +8657,7 @@ ORDER BY pbd.billing_detail_id;
                     const processBilling = (index) => {
                         if (index >= payments.length) {
                             return commit({
-                                amount: Number(requestedAmount.toFixed(2)),
+                                amount: requestedAmount,
                                 payment_mode,
                                 payment_status: "SUCCESS",
                                 payments: paymentResults,
@@ -8669,7 +8666,7 @@ ORDER BY pbd.billing_detail_id;
 
                         const payment = payments[index];
                         const billingId = Number(payment?.billing_id);
-                        const paymentAmount = Number(payment?.amount || 0);
+                        const paymentAmount = roundAmount(payment?.amount);
                         const items = Array.isArray(payment?.items)
                             ? payment.items
                             : [];
@@ -8759,9 +8756,7 @@ ORDER BY pbd.billing_detail_id;
                                     );
                                 }
 
-                                const currentBalance = Number(
-                                    billing.balance_amount || 0
-                                );
+                                const currentBalance = roundAmount(billing.balance_amount);
 
                                 if (
                                     !Number.isFinite(currentBalance) ||
@@ -8846,12 +8841,8 @@ ORDER BY pbd.billing_detail_id;
                                                 );
                                             }
 
-                                            const paidAmount = Number(
-                                                item?.paid_amount
-                                            );
-                                            const detailAmount = Number(
-                                                detail.amount || 0
-                                            );
+                                            const paidAmount = roundAmount(item?.paid_amount);
+                                            const detailAmount = roundAmount(detail.amount);
 
                                             if (
                                                 !Number.isFinite(paidAmount) ||
@@ -8882,10 +8873,7 @@ ORDER BY pbd.billing_detail_id;
                                          * 6. Validate bill amount against items.
                                          */
 
-                                        if (
-                                            Number(itemPaymentTotal.toFixed(2)) !==
-                                            Number(paymentAmount.toFixed(2))
-                                        ) {
+                                        if (itemPaymentTotal !== paymentAmount) {
                                             return rollback(
                                                 new Error(
                                                     `Item payment total does not match billing ${billingId} payment amount`
@@ -8921,8 +8909,8 @@ ORDER BY pbd.billing_detail_id;
                                                 payment_mode,
                                                 collected_by,
                                                 collected_location,
-                                                received_amount ?? null,
-                                                change_amount ?? null,
+                                                received_amount != null ? roundAmount(received_amount) : null,
+                                                change_amount != null ? roundAmount(change_amount) : null,
                                                 transaction_id || null,
                                                 remarks ?? null,
                                                 change_status ?? null,
@@ -8945,10 +8933,7 @@ ORDER BY pbd.billing_detail_id;
                                                     }
 
                                                     const item = items[itemIndex];
-                                                    const paidAmount = Number(
-                                                        item.paid_amount
-                                                    );
-
+                                                    const paidAmount = roundAmount(item.paid_amount);
                                                     const detail = details.find(
                                                         (row) =>
                                                             Number(
@@ -8959,9 +8944,7 @@ ORDER BY pbd.billing_detail_id;
                                                             )
                                                     );
 
-                                                    const detailAmount = Number(
-                                                        detail.amount || 0
-                                                    );
+                                                    const detailAmount = roundAmount(detail.amount);
 
                                                     connection.query(
                                                         `
@@ -9032,27 +9015,16 @@ ORDER BY pbd.billing_detail_id;
                                                  */
 
                                                 const updateBillingMaster = () => {
-                                                    const newPaidAmount =
-                                                        Number(
-                                                            (
-                                                                Number(
-                                                                    billing.paid_amount || 0
-                                                                ) + paymentAmount
-                                                            ).toFixed(2)
-                                                        );
-
-                                                    const newBalance = Number(
-                                                        (
-                                                            Number(
-                                                                billing.total_amount || 0
-                                                            ) - newPaidAmount
-                                                        ).toFixed(2)
+                                                    const newPaidAmount = roundAmount(
+                                                        Number(billing.paid_amount || 0) + paymentAmount
                                                     );
 
-                                                    const safeBalance = Math.max(
-                                                        0,
-                                                        newBalance
+                                                    const newBalance = roundAmount(
+                                                        Number(billing.total_amount || 0) - newPaidAmount
                                                     );
+
+
+                                                    const safeBalance = Math.max(0, newBalance);
 
                                                     const billingStatus =
                                                         safeBalance <= 0

@@ -43,46 +43,54 @@ router.get(
 
 router.patch(
     '/update/kitchen-status',
+    checkToken,
     updateKitchenBatchStatus
 );
 
 
 router.patch(
     '/update/batch-status',
+    checkToken,
     updateBatchStatus
 );
 
 
 router.patch(
     '/update/batch-complete',
+    checkToken,
     CompletedBatchStatus
 );
 
 
 router.patch(
     '/batch/cancel',
+    checkToken,
     CancelProductionBatch
 );
 
 router.get(
     '/getallorderstatus',
+    checkToken,
     getAllOrderStatusDetail
 )
 
 router.get(
     "/batches/:employeeId",
+    checkToken,
     getBatches
 );
 
 
 router.post(
     "/batches/create",
+    checkToken,
     createBatch
 );
 
 
 router.post(
     "/batches/complete",
+    checkToken,
     completeBatch
 );
 

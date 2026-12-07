@@ -6,6 +6,125 @@ const { createServiceLedger, FinalizePatientDietAfterBilling } = require('./diet
 module.exports = {
 
     // CREATE DELIVERY ASSIGNMENT
+    // CreateDietDeliveryAssignment: (data, callBack) => {
+    //     const {
+    //         assigned_to,
+    //         assigned_by,
+    //         remarks,
+    //         orders
+    //     } = data;
+
+    //     pool.getConnection((err, connection) => {
+
+    //         if (err) {
+    //             return callBack({
+    //                 stage: "CONNECTION",
+    //                 message: err
+    //             });
+    //         }
+
+    //         connection.beginTransaction((err) => {
+
+    //             if (err) {
+    //                 connection.release();
+
+    //                 return callBack({
+    //                     stage: "TRANSACTION",
+    //                     message: err
+    //                 });
+    //             }
+
+    //             // INSERT MASTER
+    //             connection.query(
+    //                 `INSERT INTO diet_delivery_assignment
+    //                 (
+    //                     assigned_to,
+    //                     assigned_by,
+    //                     remarks
+    //                 )
+    //                 VALUES (?, ?, ?)`,
+    //                 [
+    //                     assigned_to,
+    //                     assigned_by,
+    //                     remarks || null
+    //                 ],
+    //                 (error, results) => {
+
+    //                     if (error) {
+
+    //                         return connection.rollback(() => {
+    //                             connection.release();
+
+    //                             return callBack({
+    //                                 stage: "MASTER_INSERT",
+    //                                 message: error
+    //                             });
+    //                         });
+    //                     }
+
+    //                     const assignment_id = results.insertId;
+
+    //                     // DETAIL VALUES
+    //                     const detailValues = orders.map((item) => ([
+    //                         assignment_id,
+    //                         item.canteen_order_id,
+    //                         item.type_slno,
+    //                         item.delivery_priority || 'NORMAL',
+    //                         item.delivery_status || 'PENDING',
+    //                         item.remarks || null
+    //                     ]));
+
+    //                     // INSERT DETAILS
+    //                     connection.query(
+    //                         `INSERT INTO diet_delivery_assignment_detail
+    //                         (
+    //                             assignment_id,
+    //                             canteen_order_id,
+    //                             type_slno,
+    //                             delivery_priority,
+    //                             delivery_status,
+    //                             remarks
+    //                         )
+    //                         VALUES ?`,
+    //                         [detailValues],
+    //                         (detailError, detailResult) => {
+
+    //                             if (detailError) {
+    //                                 return connection.rollback(() => {
+    //                                     connection.release();
+    //                                     return callBack({
+    //                                         stage: "DETAIL_INSERT",
+    //                                         message: detailError
+    //                                     });
+    //                                 });
+    //                             }
+
+    //                             connection.commit((commitError) => {
+
+    //                                 if (commitError) {
+    //                                     return connection.rollback(() => {
+    //                                         connection.release();
+    //                                         return callBack({
+    //                                             stage: "COMMIT",
+    //                                             message: commitError
+    //                                         });
+    //                                     });
+    //                                 }
+    //                                 connection.release();
+    //                                 return callBack(null, {
+    //                                     assignment_id,
+    //                                     detail_inserted: detailResult.affectedRows
+    //                                 });
+    //                             });
+    //                         }
+    //                     );
+    //                 }
+    //             );
+    //         });
+    //     });
+    // },
+
+
     CreateDietDeliveryAssignment: (data, callBack) => {
         const {
             assigned_to,
@@ -13,6 +132,15 @@ module.exports = {
             remarks,
             orders
         } = data;
+
+        const query = (connection, sql, values = []) => {
+            return new Promise((resolve, reject) => {
+                connection.query(sql, values, (err, result) => {
+                    if (err) return reject(err);
+                    resolve(result);
+                });
+            });
+        };
 
         pool.getConnection((err, connection) => {
 
@@ -23,106 +151,373 @@ module.exports = {
                 });
             }
 
-            connection.beginTransaction((err) => {
+            connection.beginTransaction(async (err) => {
 
                 if (err) {
                     connection.release();
-
                     return callBack({
                         stage: "TRANSACTION",
                         message: err
                     });
                 }
 
-                // INSERT MASTER
-                connection.query(
-                    `INSERT INTO diet_delivery_assignment
+                try {
+
+                    // =========================================
+                    // 1. INSERT ASSIGNMENT MASTER
+                    // =========================================
+
+                    const masterResult = await query(
+                        connection,
+                        `INSERT INTO diet_delivery_assignment
                     (
                         assigned_to,
                         assigned_by,
                         remarks
                     )
                     VALUES (?, ?, ?)`,
-                    [
-                        assigned_to,
-                        assigned_by,
-                        remarks || null
-                    ],
-                    (error, results) => {
+                        [
+                            assigned_to,
+                            assigned_by,
+                            remarks || null
+                        ]
+                    );
 
-                        if (error) {
+                    const assignment_id = masterResult.insertId;
+
+                    let detailInserted = 0;
+                    let deliveryLogCount = 0;
+                    let proformaCount = 0;
+
+                    // =========================================
+                    // SQL QUERIES
+                    // =========================================
+
+                    const getOrderItemsSql = `
+                    SELECT
+                        co.admission_id,
+                        ip.fb_pt_no,
+                        coi.canteen_order_item_id,
+                        coi.canteen_order_id,
+                        coi.item_id,
+                        coi.quantity,
+                        coi.price,
+                        coi.gst,
+                        coi.gst_amount,
+                        coi.type_slno,
+                        coi.patient_diet_id,
+
+                        im.item_name
+
+                    FROM canteen_order co
+
+                    INNER JOIN canteen_order_item coi
+                        ON coi.canteen_order_id = co.canteen_order_id
+                    
+                    LEFT JOIN fb_ipadmiss ip
+                        ON co.admission_id = ip.fb_ip_no
+
+                    LEFT JOIN item_master im
+                        ON im.item_id = coi.item_id
+
+                    WHERE
+                        coi.canteen_order_id = ?
+                        AND coi.type_slno = ?
+                        AND coi.is_active = 1
+                `;
+
+                    const insertDeliveryLogSql = `
+                    INSERT INTO diet_delivery_log
+                    (
+                        patient_diet_id,
+                        item_id,
+                        delivered_qty,
+                        delivery_status,
+                        develivered_by,
+                        delivered_time,
+                        delivery_remarks,
+                        updated_by,
+                        canteen_order_id,
+                        type_slno,
+                        source_type,
+                        source_id
+                    )
+                    VALUES
+                    (
+                        ?, ?, ?, 'PICKEDUP', ?, NOW(),
+                        ?, ?, ?, ?, 'CANTEEN_ORDER', ?
+                    )
+                `;
+
+                    const insertProformaSql = `
+                    INSERT INTO proforma_invoice
+                    (
+                        proforma_no,
+                        patient_id,
+                        admission_id,
+                        party_type_id,
+                        assignment_detail_id,
+                        total_amount,
+                        status,
+                        created_by
+                    )
+                    VALUES
+                    (
+                        ?, ?, ?, ?, ?, ?, 'OPEN', ?
+                    )
+                `;
+
+                    const insertProformaDetailSql = `
+                    INSERT INTO proforma_invoice_detail
+                    (
+                        proforma_id,
+                        delivery_id,
+                        item_id,
+                        description,
+                        quantity,
+                        rate,
+                        gst,
+                        gst_amount,
+                        discount,
+                        amount,
+                        delivery_status,
+                        service_date
+                    )
+                    VALUES
+                    (
+                        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', NOW()
+                    )
+                `;
+
+                    // =========================================
+                    // 2. PROCESS EVERY ORDER
+                    // =========================================
+
+                    for (const item of orders) {
+
+                        // =====================================
+                        // 2.1 INSERT ASSIGNMENT DETAIL
+                        // =====================================
+
+                        const detailResult = await query(
+                            connection,
+                            `INSERT INTO diet_delivery_assignment_detail
+                        (
+                            assignment_id,
+                            canteen_order_id,
+                            type_slno,
+                            delivery_priority,
+                            delivery_status,
+                            remarks
+                        )
+                        VALUES (?, ?, ?, ?, 'PICKEDUP', ?)`,
+                            [
+                                assignment_id,
+                                item.canteen_order_id,
+                                item.type_slno,
+                                item.delivery_priority || 'NORMAL',
+                                item.remarks || null
+                            ]
+                        );
+
+                        const assignment_detail_id = detailResult.insertId;
+
+                        detailInserted++;
+
+                        // =====================================
+                        // 2.2 ONLY BYSTANDER
+                        // order_party_type = 1
+                        // =====================================
+
+                        if (Number(item.order_party_type) !== 1) {
+                            continue;
+                        }
+
+                        // =====================================
+                        // 2.3 GET ORDER ITEMS
+                        // =====================================
+
+                        const orderItems = await query(
+                            connection,
+                            getOrderItemsSql,
+                            [
+                                item.canteen_order_id,
+                                item.type_slno
+                            ]
+                        );
+
+                        if (!orderItems || orderItems.length === 0) {
+                            continue;
+                        }
+
+
+                        console.log({
+                            orderItems
+                        });
+
+
+                        // =====================================
+                        // 2.4 INSERT DELIVERY LOGS
+                        // =====================================
+
+                        const deliveryLogs = [];
+
+                        for (const orderItem of orderItems) {
+
+                            const deliveryResult = await query(
+                                connection,
+                                insertDeliveryLogSql,
+                                [
+                                    orderItem.patient_diet_id || null,
+                                    orderItem.item_id,
+                                    orderItem.quantity,
+                                    assigned_to,
+                                    "Order picked up from kitchen",
+                                    assigned_to,
+                                    orderItem.canteen_order_id,
+                                    orderItem.type_slno,
+                                    orderItem.canteen_order_item_id
+                                ]
+                            );
+
+                            deliveryLogs.push({
+                                delivery_id: deliveryResult.insertId,
+                                orderItem
+                            });
+
+                            deliveryLogCount++;
+                        }
+
+                        // =====================================
+                        // 2.5 CALCULATE PROFORMA TOTAL
+                        // =====================================
+
+                        const totalAmount = orderItems.reduce(
+                            (total, orderItem) => {
+
+                                const quantity = Number(orderItem.quantity || 0);
+                                const rate = Number(orderItem.price || 0);
+                                const gstAmount = Number(orderItem.gst_amount || 0);
+
+                                return total + (quantity * rate) + gstAmount;
+
+                            },
+                            0
+                        );
+
+                        // =====================================
+                        // 2.6 GENERATE PROFORMA NUMBER
+                        // =====================================
+
+                        const proformaNo =
+                            `PF-${Date.now()}-${assignment_detail_id}`;
+
+                        // =====================================
+                        // 2.7 INSERT PROFORMA HEADER
+                        // =====================================
+
+                        const proformaResult = await query(
+                            connection,
+                            insertProformaSql,
+                            [
+                                proformaNo,
+                                orderItems[0].fb_pt_no || null,
+                                orderItems[0].admission_id || null,
+                                Number(item.order_party_type),
+                                assignment_detail_id,
+                                totalAmount,
+                                assigned_by
+                            ]
+                        );
+
+                        const proformaId = proformaResult.insertId;
+
+                        proformaCount++;
+
+                        // =====================================
+                        // 2.8 INSERT PROFORMA DETAILS
+                        // =====================================
+
+                        for (const delivery of deliveryLogs) {
+
+                            const orderItem = delivery.orderItem;
+
+                            const quantity = Number(orderItem.quantity || 0);
+                            const rate = Number(orderItem.price || 0);
+                            const gst = Number(orderItem.gst || 0);
+                            const gstAmount = Number(orderItem.gst_amount || 0);
+
+                            const discount = 0;
+
+                            const amount =
+                                (quantity * rate) + gstAmount - discount;
+
+                            await query(
+                                connection,
+                                insertProformaDetailSql,
+                                [
+                                    proformaId,
+                                    delivery.delivery_id,
+                                    orderItem.item_id,
+                                    orderItem.item_name ||
+                                    `Canteen Order Item ${orderItem.canteen_order_item_id}`,
+                                    quantity,
+                                    rate,
+                                    gst,
+                                    gstAmount,
+                                    discount,
+                                    amount
+                                ]
+                            );
+                        }
+                    }
+
+                    // =========================================
+                    // 3. COMMIT TRANSACTION
+                    // =========================================
+
+                    connection.commit((commitError) => {
+
+                        if (commitError) {
 
                             return connection.rollback(() => {
                                 connection.release();
 
                                 return callBack({
-                                    stage: "MASTER_INSERT",
-                                    message: error
+                                    stage: "COMMIT",
+                                    message: commitError
                                 });
                             });
                         }
 
-                        const assignment_id = results.insertId;
+                        connection.release();
 
-                        // DETAIL VALUES
-                        const detailValues = orders.map((item) => ([
+                        return callBack(null, {
                             assignment_id,
-                            item.canteen_order_id,
-                            item.type_slno,
-                            item.delivery_priority || 'NORMAL',
-                            item.delivery_status || 'PENDING',
-                            item.remarks || null
-                        ]));
+                            detail_inserted: detailInserted,
+                            delivery_logs_created: deliveryLogCount,
+                            proforma_created: proformaCount
+                        });
+                    });
 
-                        // INSERT DETAILS
-                        connection.query(
-                            `INSERT INTO diet_delivery_assignment_detail
-                            (
-                                assignment_id,
-                                canteen_order_id,
-                                type_slno,
-                                delivery_priority,
-                                delivery_status,
-                                remarks
-                            )
-                            VALUES ?`,
-                            [detailValues],
-                            (detailError, detailResult) => {
+                } catch (error) {
 
-                                if (detailError) {
-                                    return connection.rollback(() => {
-                                        connection.release();
-                                        return callBack({
-                                            stage: "DETAIL_INSERT",
-                                            message: detailError
-                                        });
-                                    });
-                                }
+                    connection.rollback(() => {
+                        connection.release();
 
-                                connection.commit((commitError) => {
-
-                                    if (commitError) {
-                                        return connection.rollback(() => {
-                                            connection.release();
-                                            return callBack({
-                                                stage: "COMMIT",
-                                                message: commitError
-                                            });
-                                        });
-                                    }
-                                    connection.release();
-                                    return callBack(null, {
-                                        assignment_id,
-                                        detail_inserted: detailResult.affectedRows
-                                    });
-                                });
-                            }
-                        );
-                    }
-                );
+                        return callBack({
+                            stage: "AUTO_PICKUP",
+                            message: error
+                        });
+                    });
+                }
             });
         });
     },
+
+
+
+
 
     // CreateDietDeliveryAssignment: (data, callBack) => {
     //     const {
@@ -2823,7 +3218,7 @@ ORDER BY dmc.created_at
 
 
     createPatientBillingService: async (data, callback) => {
-     
+
         const {
             patient_id,
             admission_id,
@@ -3765,6 +4160,9 @@ ORDER BY dmc.created_at
         });
 
     },
+
+
+
 
     getDeliveryBillDetailsService: (data, callback) => {
 
@@ -5633,6 +6031,8 @@ ORDER BY dmc.created_at
             bill,
             details
         } = payload;
+
+
 
         // --------------------------------------------------
         // GET CONNECTION
@@ -8034,11 +8434,13 @@ ORDER BY pbd.billing_detail_id;
             remarks,
         } = data;
 
+        const roundAmount = (value) => Math.round(Number(value) || 0);
+
         if (!Array.isArray(payments) || payments.length === 0) {
             return callback(new Error("Payment details are missing"));
         }
 
-        const requestedAmount = Number(amount);
+        const requestedAmount = roundAmount(amount);
 
         if (!Number.isFinite(requestedAmount) || requestedAmount <= 0) {
             return callback(new Error("Invalid payment amount"));
@@ -8105,16 +8507,11 @@ ORDER BY pbd.billing_detail_id;
                      */
 
                     const calculatedTotal = payments.reduce(
-                        (sum, payment) =>
-                            sum + Number(payment?.amount || 0),
+                        (sum, payment) => sum + roundAmount(payment?.amount),
                         0
                     );
 
-                    if (
-                        !Number.isFinite(calculatedTotal) ||
-                        Number(calculatedTotal.toFixed(2)) !==
-                        Number(requestedAmount.toFixed(2))
-                    ) {
+                    if (calculatedTotal !== requestedAmount) {
                         return rollback(
                             new Error(
                                 `Payment amount mismatch. Expected ${requestedAmount}, received ${calculatedTotal}`
@@ -8260,7 +8657,7 @@ ORDER BY pbd.billing_detail_id;
                     const processBilling = (index) => {
                         if (index >= payments.length) {
                             return commit({
-                                amount: Number(requestedAmount.toFixed(2)),
+                                amount: requestedAmount,
                                 payment_mode,
                                 payment_status: "SUCCESS",
                                 payments: paymentResults,
@@ -8269,7 +8666,7 @@ ORDER BY pbd.billing_detail_id;
 
                         const payment = payments[index];
                         const billingId = Number(payment?.billing_id);
-                        const paymentAmount = Number(payment?.amount || 0);
+                        const paymentAmount = roundAmount(payment?.amount);
                         const items = Array.isArray(payment?.items)
                             ? payment.items
                             : [];
@@ -8359,9 +8756,7 @@ ORDER BY pbd.billing_detail_id;
                                     );
                                 }
 
-                                const currentBalance = Number(
-                                    billing.balance_amount || 0
-                                );
+                                const currentBalance = roundAmount(billing.balance_amount);
 
                                 if (
                                     !Number.isFinite(currentBalance) ||
@@ -8446,12 +8841,8 @@ ORDER BY pbd.billing_detail_id;
                                                 );
                                             }
 
-                                            const paidAmount = Number(
-                                                item?.paid_amount
-                                            );
-                                            const detailAmount = Number(
-                                                detail.amount || 0
-                                            );
+                                            const paidAmount = roundAmount(item?.paid_amount);
+                                            const detailAmount = roundAmount(detail.amount);
 
                                             if (
                                                 !Number.isFinite(paidAmount) ||
@@ -8482,10 +8873,7 @@ ORDER BY pbd.billing_detail_id;
                                          * 6. Validate bill amount against items.
                                          */
 
-                                        if (
-                                            Number(itemPaymentTotal.toFixed(2)) !==
-                                            Number(paymentAmount.toFixed(2))
-                                        ) {
+                                        if (itemPaymentTotal !== paymentAmount) {
                                             return rollback(
                                                 new Error(
                                                     `Item payment total does not match billing ${billingId} payment amount`
@@ -8521,8 +8909,8 @@ ORDER BY pbd.billing_detail_id;
                                                 payment_mode,
                                                 collected_by,
                                                 collected_location,
-                                                received_amount ?? null,
-                                                change_amount ?? null,
+                                                received_amount != null ? roundAmount(received_amount) : null,
+                                                change_amount != null ? roundAmount(change_amount) : null,
                                                 transaction_id || null,
                                                 remarks ?? null,
                                                 change_status ?? null,
@@ -8545,10 +8933,7 @@ ORDER BY pbd.billing_detail_id;
                                                     }
 
                                                     const item = items[itemIndex];
-                                                    const paidAmount = Number(
-                                                        item.paid_amount
-                                                    );
-
+                                                    const paidAmount = roundAmount(item.paid_amount);
                                                     const detail = details.find(
                                                         (row) =>
                                                             Number(
@@ -8559,9 +8944,7 @@ ORDER BY pbd.billing_detail_id;
                                                             )
                                                     );
 
-                                                    const detailAmount = Number(
-                                                        detail.amount || 0
-                                                    );
+                                                    const detailAmount = roundAmount(detail.amount);
 
                                                     connection.query(
                                                         `
@@ -8632,27 +9015,16 @@ ORDER BY pbd.billing_detail_id;
                                                  */
 
                                                 const updateBillingMaster = () => {
-                                                    const newPaidAmount =
-                                                        Number(
-                                                            (
-                                                                Number(
-                                                                    billing.paid_amount || 0
-                                                                ) + paymentAmount
-                                                            ).toFixed(2)
-                                                        );
-
-                                                    const newBalance = Number(
-                                                        (
-                                                            Number(
-                                                                billing.total_amount || 0
-                                                            ) - newPaidAmount
-                                                        ).toFixed(2)
+                                                    const newPaidAmount = roundAmount(
+                                                        Number(billing.paid_amount || 0) + paymentAmount
                                                     );
 
-                                                    const safeBalance = Math.max(
-                                                        0,
-                                                        newBalance
+                                                    const newBalance = roundAmount(
+                                                        Number(billing.total_amount || 0) - newPaidAmount
                                                     );
+
+
+                                                    const safeBalance = Math.max(0, newBalance);
 
                                                     const billingStatus =
                                                         safeBalance <= 0

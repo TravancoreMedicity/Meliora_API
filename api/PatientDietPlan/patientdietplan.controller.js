@@ -23,7 +23,8 @@ const {
     getTotalIpPatientList,
     getNewAdmissionPatients,
     getLastDietProcessTime,
-    updatePlanRemarks
+    updatePlanRemarks,
+    updateDieticianRemarks
 } = require('./patientdietplan.service');
 
 module.exports = {
@@ -226,7 +227,7 @@ module.exports = {
 
 
     DieticanStatus: (req, res) => {
-        const { assignment_id, status,approvalRemarks } = req.body;
+        const { assignment_id, status, approvalRemarks } = req.body;
 
         if (!assignment_id || !status) {
             return res.status(400).json({
@@ -235,7 +236,7 @@ module.exports = {
             });
         }
 
-        DieticanStatus({ status, assignment_id,approvalRemarks }, (err, result) => {
+        DieticanStatus({ status, assignment_id, approvalRemarks }, (err, result) => {
             if (err) {
                 return res.status(500).json({
                     success: 0,
@@ -694,9 +695,9 @@ module.exports = {
         })
 
     },
-updatePlanRemarks: (req, res) => {
+    updatePlanRemarks: (req, res) => {
         const data = req.body;
-        const {plan_id,remarks,dietType} = data ?? {};
+        const { plan_id } = data ?? {};
 
         if (!plan_id) {
             return res.status(200).json({
@@ -704,7 +705,7 @@ updatePlanRemarks: (req, res) => {
                 message: "Plan ID Required"
             });
         }
-        
+
 
         updatePlanRemarks(data, (err, results) => {
 
@@ -719,6 +720,35 @@ updatePlanRemarks: (req, res) => {
                 success: 2,
                 data: results,
                 message: "Patient Diet Plan Remark Changed Succesfuly"
+            });
+
+        });
+    },
+
+    updateDieticianRemarks: (req, res) => {
+        const data = req.body;
+
+        if (!data?.plan_id) {
+            return res.status(200).json({
+                success: 0,
+                message: "Plan ID Required"
+            });
+        }
+
+
+        updateDieticianRemarks(data, (err, results) => {
+
+            if (err) {
+                return res.status(200).json({
+                    success: 0,
+                    message: err
+                });
+            }
+
+            return res.status(200).json({
+                success: 1,
+                data: results,
+                message: "Dietician Remark Changed Succesfuly"
             });
 
         });

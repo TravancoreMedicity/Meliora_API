@@ -358,7 +358,6 @@ const workOrder = require('./api/workOrder/workOrder.router')
 const tokenMaster = require('./api/tokenmaster/tokenmaster.router')
 const indent = require('./api/Indent_Module/indent.router')
 const ElliderUpdation = require('./api/elliderUpdation/elliderUpdation.router')
-<<<<<<< HEAD
 const therapyTypeRouter = require("./api/cd_therapy_type/therapy_type.router");
 const therapistMasterRouter = require("./api/cd_therapist_master/therapist_master.router");
 const therapyRoomRouter = require("./api/cd_therapy_room/therapy_room.router");
@@ -371,8 +370,6 @@ const questionSubmoduleRouter = require("./api/cd_therapy_question_submodule/que
 const questionMasterRouter = require("./api/cd_therapy_question/question_master.router");
 const therapyDevFollowUpRouter = require("./api/cd_therapy_dev_followup/followup.router");
 const therapyOverallSummaryRouter = require("./api/cd_therapy_overall_summary/overall_summary.router");
-=======
-
 const CanteenHighlight = require('./api/canteenHighlights/highlight.router')
 const CanteenHighlightMapping = require('./api/canteenHighlightsMapping/highlightmapping.router')
 
@@ -380,7 +377,6 @@ const CanteenHighlightMapping = require('./api/canteenHighlightsMapping/highligh
 const dailycashclosing = require('./api/daily_cash_closing/dailycashclosing.router');
 
 
->>>>>>> ec15f4dbd946dccddb88a9e0adb286eead19bf60
 app.use(express.json({ limit: "50mb" }));
 
 app.use((req, res, next) => {

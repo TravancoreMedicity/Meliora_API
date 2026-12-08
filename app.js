@@ -39,7 +39,12 @@ const allowedOrigins = [
   "http://192.168.22.3:3000",
   "http://192.168.22.3:7000",
   "http://192.168.22.5:3001",
-  "http://192.168.22.3:3001"
+  "http://192.168.22.3:3001",
+  "http://localhost:3000",
+  "http://localhost:3001",
+  "http://localhost:7000",
+  "http://127.0.0.1:3000",
+  "http://127.0.0.1:3001"
 ];
 
 
@@ -53,7 +58,7 @@ app.use(
         callback(null, true);
       } else {
         console.warn("Blocked by CORS:", origin);
-        callback(new Error("Not allowed by CORS"));
+        callback(null, false);
       }
     },
 
@@ -316,7 +321,18 @@ const workOrder = require('./api/workOrder/workOrder.router')
 const tokenMaster = require('./api/tokenmaster/tokenmaster.router')
 const indent = require('./api/Indent_Module/indent.router')
 const ElliderUpdation = require('./api/elliderUpdation/elliderUpdation.router')
-
+const therapyTypeRouter = require("./api/cd_therapy_type/therapy_type.router");
+const therapistMasterRouter = require("./api/cd_therapist_master/therapist_master.router");
+const therapyRoomRouter = require("./api/cd_therapy_room/therapy_room.router");
+const therapyUserRightsRouter = require("./api/cd_therapy_user_rights/user_rights.router");
+const therapyDoctorMappingRouter = require("./api/cd_therapy_doctor_mapping/doctor_mapping.router");
+const therapyUserMappingRouter = require("./api/cd_therapy_user_mapping/user_mapping.router");
+const therapyPatientRouter = require("./api/cd_therapy_patient/patient.router");
+const questionModuleRouter = require("./api/cd_therapy_question_module/question_module.router");
+const questionSubmoduleRouter = require("./api/cd_therapy_question_submodule/question_submodule.router");
+const questionMasterRouter = require("./api/cd_therapy_question/question_master.router");
+const therapyDevFollowUpRouter = require("./api/cd_therapy_dev_followup/followup.router");
+const therapyOverallSummaryRouter = require("./api/cd_therapy_overall_summary/overall_summary.router");
 app.use(express.json({ limit: "50mb" }));
 
 app.use((req, res, next) => {
@@ -520,7 +536,18 @@ app.use('/api/workOrder', workOrder)
 app.use('/api/tokenMaster', tokenMaster)
 app.use('/api/indent', indent)
 app.use('/api/ElliderUpdation', ElliderUpdation)
-
+app.use("/api/therapytype", therapyTypeRouter);
+app.use("/api/therapistmaster", therapistMasterRouter);
+app.use("/api/therapyroom", therapyRoomRouter);
+app.use("/api/therapyuserrights", therapyUserRightsRouter);
+app.use("/api/therapydoctormapping", therapyDoctorMappingRouter);
+app.use("/api/therapyusermapping", therapyUserMappingRouter);
+app.use("/api/therapypatient", therapyPatientRouter);
+app.use("/api/therapyquestionmodule", questionModuleRouter);
+app.use("/api/therapyquestionsubmodule", questionSubmoduleRouter);
+app.use("/api/therapyquestion", questionMasterRouter);
+app.use("/api/therapydevfollowup", therapyDevFollowUpRouter);
+app.use("/api/therapyoverallsummary", therapyOverallSummaryRouter);
 
 const { initCrfApprovalCron } = require("./cronjob/crfApprovalCron");
 initCrfApprovalCron();

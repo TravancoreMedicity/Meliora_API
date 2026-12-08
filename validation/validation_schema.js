@@ -638,7 +638,7 @@ const validateNurseStation = Joi.object({
 
 const validateuserCreation = Joi.object({
     em_id: Joi.number().required(),
-    em_no: Joi.number().required(),
+    em_no: Joi.number().optional(),
     emp_no: Joi.number().required(),
     em_salutation: Joi.number().required(),
     em_name: Joi.string().required(),
@@ -1407,10 +1407,167 @@ module.exports = {
     validateAssetRackMaster,
     validateEmergncyType,
     validateCensusNursingStation,
-    // validateCRMRequestRegister,
-    validateQiDepartment,
-    validateQiTypeList,
-    validateQiEquipment,
-    validateCompanyName,
+    // CDC Therapy Type Master validation
+    validateTherapyType: Joi.object({
+        therapy_type_id: Joi.number().allow(null, '').optional(),
+        therapy_name: Joi.string().trim().min(2).max(150).required()
+            .messages({
+                'string.empty': 'Therapy Name is Required',
+                'string.min': 'Therapy Name must be at least 2 characters',
+                'string.max': 'Therapy Name must not exceed 150 characters'
+            }),
+        description: Joi.string().allow('', null).optional(),
+        is_active: Joi.number().min(0).max(1).optional(),
+        created_by: Joi.number().optional(),
+        edited_by: Joi.number().optional()
+    }),
 
+    // CDC Therapist Master validation
+    validateTherapistMaster: Joi.object({
+        therapist_master_id: Joi.number().allow(null, '').optional(),
+        em_dept_id: Joi.number().required()
+            .messages({
+                'number.base': 'Department is Required'
+            }),
+        em_dept_sec: Joi.number().required()
+            .messages({
+                'number.base': 'Department Section is Required'
+            }),
+        em_id: Joi.number().required()
+            .messages({
+                'number.base': 'Employee is Required'
+            }),
+        therapist_name: Joi.string().trim().min(2).max(150).required()
+            .messages({
+                'string.empty': 'Therapist Name is Required',
+                'string.min': 'Therapist Name must be at least 2 characters',
+                'string.max': 'Therapist Name must not exceed 150 characters'
+            }),
+        therapist_desig: Joi.string().allow('', null).optional(),
+        description: Joi.string().allow('', null).optional(),
+        is_active: Joi.number().min(0).max(1).optional(),
+        created_by: Joi.number().optional(),
+        edited_by: Joi.number().optional()
+    }),
+
+    // CDC Therapy Rooms Master validation
+    validateTherapyRoom: Joi.object({
+        room_id: Joi.number().allow(null, '').optional(),
+        room_number: Joi.number().required()
+            .messages({
+                'number.base': 'Room Number is Required'
+            }),
+        room_name: Joi.string().trim().min(2).max(100).required()
+            .messages({
+                'string.empty': 'Room Name is Required',
+                'string.min': 'Room Name must be at least 2 characters',
+                'string.max': 'Room Name must not exceed 100 characters'
+            }),
+        room_status: Joi.number().required()
+            .messages({
+                'number.base': 'Room Status is Required'
+            }),
+        created_by: Joi.number().optional(),
+        edited_by: Joi.number().optional()
+    }),
+
+    // CDC Therapy User Rights validation
+    validateTherapyUserRights: Joi.object({
+        user_slno: Joi.number().allow(null, '').optional(),
+        em_id: Joi.number().required()
+            .messages({
+                'number.base': 'Employee is Required'
+            }),
+        menuslno: Joi.number().required()
+            .messages({
+                'number.base': 'Menu Selection is Required'
+            }),
+        status: Joi.number().min(0).max(1).optional(),
+        created_usr: Joi.number().optional(),
+        edited_usr: Joi.number().optional()
+    }),
+
+    // CDC Therapy Doctor Mapping validation
+    validateTherapyDoctorMapping: Joi.object({
+        doc_map_slno: Joi.number().allow(null, '').optional(),
+        em_id: Joi.number().required()
+            .messages({
+                'number.base': 'Employee is Required'
+            }),
+        em_no: Joi.any().optional(),
+        em_name: Joi.any().optional(),
+        do_code: Joi.string().trim().required()
+            .messages({
+                'string.empty': 'Doctor Code is Required'
+            }),
+        do_name: Joi.string().allow(null, '').optional(),
+        status: Joi.number().min(0).max(1).optional(),
+        created_by: Joi.number().optional(),
+        edited_by: Joi.number().optional()
+    }),
+
+    // CDC Therapy User Mapping validation
+    validateTherapyUserMapping: Joi.object({
+        usr_map_slno: Joi.number().allow(null, '').optional(),
+        doc_map_slno: Joi.number().required()
+            .messages({
+                'number.base': 'Doctor Mapping Selection is Required'
+            }),
+        map_emp_id: Joi.number().required()
+            .messages({
+                'number.base': 'Mapped Employee User is Required'
+            }),
+        status: Joi.number().min(0).max(1).optional(),
+        created_by: Joi.number().optional(),
+        edited_by: Joi.number().optional()
+    }),
+
+    // CDC Therapy Question Module validation
+    validateTherapyQuestionModule: Joi.object({
+        quest_mod_slno: Joi.number().allow(null, '').optional(),
+        quest_mod_name: Joi.string().trim().min(2).max(150).required()
+            .messages({
+                'string.empty': 'Question Module Name is Required',
+                'string.min': 'Question Module Name must be at least 2 characters',
+                'string.max': 'Question Module Name must not exceed 150 characters'
+            }),
+        quest_mod_status: Joi.number().min(0).max(1).optional(),
+        created_by: Joi.number().optional(),
+        edited_by: Joi.number().optional()
+    }),
+
+    // CDC Therapy Question Submodule validation
+    validateTherapyQuestionSubmodule: Joi.object({
+        quest_submodslno: Joi.number().allow(null, '').optional(),
+        quest_mod_slno: Joi.number().required()
+            .messages({
+                'number.base': 'Question Module is Required'
+            }),
+        quest_submod_name: Joi.string().trim().min(2).max(150).required()
+            .messages({
+                'string.empty': 'Question Submodule Name is Required',
+                'string.min': 'Question Submodule Name must be at least 2 characters',
+                'string.max': 'Question Submodule Name must not exceed 150 characters'
+            }),
+        quest_submod_status: Joi.number().min(0).max(1).optional(),
+        created_by: Joi.number().optional(),
+        edited_by: Joi.number().optional()
+    }),
+
+    // CDC Therapy Question Master validation
+    validateTherapyQuestionMaster: Joi.object({
+        quest_slno: Joi.number().allow(null, '').optional(),
+        quest_submodslno: Joi.number().required()
+            .messages({
+                'number.base': 'Question Submodule is Required'
+            }),
+        quest_desc: Joi.string().trim().min(2).required()
+            .messages({
+                'string.empty': 'Question Description is Required',
+                'string.min': 'Question Description must be at least 2 characters'
+            }),
+        quest_status: Joi.number().min(0).max(1).optional(),
+        created_by: Joi.number().optional(),
+        edited_by: Joi.number().optional()
+    })
 }

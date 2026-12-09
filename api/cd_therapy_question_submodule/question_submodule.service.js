@@ -9,9 +9,9 @@ module.exports = {
             [
                 data.quest_mod_slno,
                 data.quest_submod_name,
-                data.quest_submod_status !== undefined ? data.quest_submod_status : 1,
-                data.created_by || 1,
-                data.edited_by || 1
+                data.quest_submod_status,
+                data.created_by,
+                data.edited_by
             ],
             (error, results) => {
                 if (error) {
@@ -56,8 +56,8 @@ module.exports = {
             [
                 data.quest_mod_slno,
                 data.quest_submod_name,
-                data.quest_submod_status !== undefined ? data.quest_submod_status : 1,
-                data.edited_by || 1,
+                data.quest_submod_status,
+                data.edited_by,
                 data.quest_submodslno
             ],
             (error, results) => {

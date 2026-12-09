@@ -9,9 +9,9 @@ module.exports = {
             [
                 data.em_id,
                 data.menuslno,
-                data.status !== undefined ? data.status : 1,
-                data.created_usr || 1,
-                data.edited_usr || null
+                data.status,
+                data.created_usr,
+                data.edited_usr
             ],
             (error, results) => {
                 if (error) {
@@ -60,8 +60,8 @@ module.exports = {
             [
                 data.em_id,
                 data.menuslno,
-                data.status !== undefined ? data.status : 1,
-                data.edited_usr || 1,
+                data.status,
+                data.edited_usr,
                 data.user_slno
             ],
             (error, results) => {

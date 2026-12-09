@@ -9,13 +9,13 @@ module.exports = {
             [
                 data.em_dept_id,
                 data.em_dept_sec,
-                data.therapist_desig || null,
+                data.therapist_desig,
                 data.em_id,
                 data.therapist_name,
-                data.description || null,
-                data.is_active !== undefined ? data.is_active : 1,
-                data.created_by || 1,
-                data.edited_by || 1
+                data.description,
+                data.is_active,
+                data.created_by,
+                data.edited_by
             ],
             (error, results) => {
                 if (error) {
@@ -71,12 +71,12 @@ module.exports = {
             [
                 data.em_dept_id,
                 data.em_dept_sec,
-                data.therapist_desig || null,
+                data.therapist_desig,
                 data.em_id,
                 data.therapist_name,
-                data.description || null,
-                data.is_active !== undefined ? data.is_active : 1,
-                data.edited_by || 1,
+                data.description,
+                data.is_active,
+                data.edited_by,
                 data.therapist_master_id
             ],
             (error, results) => {

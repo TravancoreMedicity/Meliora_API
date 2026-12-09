@@ -111,12 +111,12 @@ module.exports = {
             pt_no,
             vsn_token,
             vsd_date,
-            visit_status = 'Completed',
+            visit_status,
             therapy_type_ids = [],
-            em_id = 1,
-            room_id = 1,
-            remarks = '',
-            created_by = 'admin'
+            em_id,
+            room_id,
+            remarks,
+            created_by
         } = data;
 
         const dateVal = vsd_date || new Date().toISOString().split('T')[0];
@@ -399,11 +399,11 @@ module.exports = {
             room_id,
             pt_no,
             vsc_slno,
-            do_code = 'B001',
-            vsn_token = 0,
-            ptc_ptname = '',
-            doctor_notes = '',
-            created_by = 1
+            do_code,
+            vsn_token,
+            ptc_ptname,
+            doctor_notes,
+            created_by
         } = data;
 
         pool.getConnection((err, connection) => {
@@ -760,11 +760,11 @@ module.exports = {
             assignment_id,
             session_id,
             room_id,
-            therapist_observation = '',
-            patient_response = 'Cooperative & Engaged',
-            next_visit_date = null,
-            remarks = '',
-            edited_by = 'therapist'
+            therapist_observation,
+            patient_response,
+            next_visit_date,
+            remarks,
+            edited_by
         } = data;
 
         pool.getConnection((err, connection) => {
@@ -876,7 +876,7 @@ module.exports = {
             pt_no,
             em_id,
             previous_room_id,
-            edited_by = 'call_token_operator'
+            edited_by
         } = data;
 
         pool.getConnection((err, connection) => {
@@ -1556,7 +1556,7 @@ module.exports = {
             created_by = 'System'
         } = data;
 
-        const validAssignmentId = assignment_id || 1;
+        const validAssignmentId = assignment_id;
         const validPtNo = String(pt_no || mrdNo || '').trim();
         const validRefBy = referred_by || referredBy || '';
         const validInformant = informant || '';

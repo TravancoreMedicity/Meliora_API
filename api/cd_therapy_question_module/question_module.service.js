@@ -8,9 +8,9 @@ module.exports = {
             VALUES (?, ?, ?, ?)`,
             [
                 data.quest_mod_name,
-                data.quest_mod_status !== undefined ? data.quest_mod_status : 1,
-                data.created_by || 1,
-                data.edited_by || 1
+                data.quest_mod_status,
+                data.created_by,
+                data.edited_by
             ],
             (error, results) => {
                 if (error) {
@@ -54,8 +54,8 @@ module.exports = {
             WHERE quest_mod_slno = ?`,
             [
                 data.quest_mod_name,
-                data.quest_mod_status !== undefined ? data.quest_mod_status : 1,
-                data.edited_by || 1,
+                data.quest_mod_status,
+                data.edited_by,
                 data.quest_mod_slno
             ],
             (error, results) => {

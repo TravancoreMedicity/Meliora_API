@@ -9,9 +9,9 @@ module.exports = {
             [
                 data.room_number,
                 data.room_name,
-                data.room_status !== undefined ? data.room_status : 1,
-                data.created_by || 1,
-                data.edited_by || 1
+                data.room_status,
+                data.created_by,
+                data.edited_by
             ],
             (error, results) => {
                 if (error) {
@@ -64,7 +64,7 @@ module.exports = {
                 data.room_number,
                 data.room_name,
                 data.room_status,
-                data.edited_by || 1,
+                data.edited_by,
                 data.room_id
             ],
             (error, results) => {

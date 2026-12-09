@@ -9,9 +9,9 @@ module.exports = {
             [
                 data.doc_map_slno,
                 data.map_emp_id,
-                data.status !== undefined ? data.status : 1,
-                data.created_by || 1,
-                data.edited_by || null
+                data.status,
+                data.created_by,
+                data.edited_by
             ],
             (error, results) => {
                 if (error) {
@@ -60,8 +60,8 @@ module.exports = {
             [
                 data.doc_map_slno,
                 data.map_emp_id,
-                data.status !== undefined ? data.status : 1,
-                data.edited_by || 1,
+                data.status,
+                data.edited_by,
                 data.usr_map_slno
             ],
             (error, results) => {

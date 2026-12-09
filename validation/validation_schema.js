@@ -1483,8 +1483,10 @@ module.exports = {
                 'number.base': 'Menu Selection is Required'
             }),
         status: Joi.number().min(0).max(1).optional(),
-        created_usr: Joi.number().optional(),
-        edited_usr: Joi.number().optional()
+        created_usr: Joi.number().allow(null, '').optional(),
+        edited_usr: Joi.number().allow(null, '').optional(),
+        created_by: Joi.number().allow(null, '').optional(),
+        edited_by: Joi.number().allow(null, '').optional()
     }),
 
     // CDC Therapy Doctor Mapping validation

@@ -27,7 +27,7 @@ module.exports = {
             visits = []
         } = data;
 
-        const validAssignmentId = assignment_id || 1;
+        const validAssignmentId = assignment_id;
         const validPtNo = String(pt_no || mrdNo || '').trim();
         const validInformant = informant || 'Mother';
         const validEdd = edd ? new Date(edd).toISOString().split('T')[0] : null;
@@ -35,7 +35,7 @@ module.exports = {
         const validAssTime = assessment_time || time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         const validBirthWeight = birth_weight_kg || birthWeight || null;
         const validBirthHc = birth_hc_cm || birthHc || null;
-        const validGestationalAge = gestational_age || gestationalAge || 'Term';
+        const validGestationalAge = gestational_age;
         const validExaminer = examiner_name || examinerName || '';
         const validSignature = examiner_signature || signature || '';
 

@@ -9,10 +9,10 @@ module.exports = {
             [
                 data.em_id,
                 data.do_code,
-                data.do_name || data.em_name || null,
-                data.status !== undefined ? data.status : 1,
-                data.created_by || 1,
-                data.edited_by || null
+                data.do_name,
+                data.status,
+                data.created_by,
+                data.edited_by
             ],
             (error, results) => {
                 if (error) {
@@ -63,8 +63,8 @@ module.exports = {
                 data.em_id,
                 data.do_code,
                 data.do_name || data.em_name || null,
-                data.status !== undefined ? data.status : 1,
-                data.edited_by || 1,
+                data.status,
+                data.edited_by,
                 data.doc_map_slno
             ],
             (error, results) => {
@@ -152,7 +152,7 @@ module.exports = {
              LEFT JOIN co_department_mast ON co_department_mast.dept_id = co_employee_master.em_department
              LEFT JOIN co_deptsec_mast ON co_deptsec_mast.sec_id = co_employee_master.em_dept_section
              LEFT JOIN co_designation ON co_designation.desg_slno = co_employee_master.em_designation
-             WHERE em_status = 1 AND co_employee_master.em_department = 100
+             WHERE em_status = 1 AND co_employee_master.em_department = 102
              ORDER BY em_name ASC`,
             [],
             (error, results) => {

@@ -104,6 +104,17 @@ exports.connection = io => {
         //     }
         // );
 
+        // CALL TOKEN WEBSOCKET EVENTS FOR TOKEN TV DISPLAY
+        socket.on("call-token", (data) => {
+            console.log("Call token broadcast received:", data);
+            io.emit("token-called", data);
+        });
+
+        socket.on("call-next-token", (data) => {
+            console.log("Call next token broadcast received:", data);
+            io.emit("token-called", data);
+        });
+
         // SEND NEW MESSAGE EVENT
         socket.on("send-message", (data) => {
             if (!data?.conversation_id) {

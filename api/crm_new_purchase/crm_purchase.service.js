@@ -130,6 +130,8 @@ module.exports = {
                     quatation_negotiation,quatation_negotiation_remarks,quatation_negotiation_date,QN.em_name as quatation_neguser,
                     quatation_fixing,quatation_fixing_remarks,quatation_fixing_date,QF.em_name as quatation_fixuser,
                     po_prepartion, po_complete,po_complete_date,company_name,crm_request_master.company_slno,crm_request_master.work_order_status,
+                    crm_purchase_mast.installation_commissioning,crm_purchase_mast.warranty,crm_purchase_mast.guarante,
+                    crm_purchase_mast.licence,crm_purchase_mast.insurence,crm_purchase_mast.commision_report,crm_purchase_mast.contract,
                      incharge_req, incharge_approve, incharge_remarks, inch_detial_analysis, incharge_apprv_date,
                    I.em_name as incharge_user,
                    hod_req, hod_approve, hod_remarks, hod_detial_analysis, hod_approve_date, H.em_name as hod_user,
@@ -359,11 +361,27 @@ module.exports = {
         );
     },
 
-    updatePOAdd: (id, callBack) => {
+    updatePOAdd: (data, callBack) => {
         pool.query(
-            `UPDATE crm_purchase_mast SET po_prepartion=1 WHERE crm_purchase_slno=?`,
+            `UPDATE crm_purchase_mast
+             SET po_prepartion=1,
+                 installation_commissioning=?,
+                 warranty=?,
+                 guarante=?,
+                 licence=?,
+                 insurence=?,
+                 commision_report=?,
+                 contract=?
+             WHERE crm_purchase_slno=?`,
             [
-                id
+                data.installation_commissioning ?? 1,
+                data.warranty ?? 0,
+                data.guarante ?? 0,
+                data.licence ?? 0,
+                data.insurence ?? 0,
+                data.commision_report ?? 0,
+                data.contract ?? 0,
+                data.crm_purchase_slno
             ],
             (error, results, fields) => {
                 if (error) {
@@ -789,7 +807,14 @@ module.exports = {
                    work_Order_no = ?,
                    work_Order_date = ?,
                    work_Order_status = ?,
-                   work_order_remark=?                
+                   work_order_remark=?,
+                   installation_commissioning=?,
+                   warranty=?,
+                   guarante=?,
+                   licence=?,
+                   insurence=?,
+                   commision_report=?,
+                   contract=?                
              WHERE
                    req_slno =?`,
             [
@@ -797,6 +822,13 @@ module.exports = {
                 data.order_date,
                 data.ack_status,
                 data.ack_remarks,
+                data.installation_commissioning ?? 1,
+                data.warranty ?? 0,
+                data.guarante ?? 0,
+                data.licence ?? 0,
+                data.insurence ?? 0,
+                data.commision_report ?? 0,
+                data.contract ?? 0,
                 data.req_slno
             ],
             (error, results, feilds) => {

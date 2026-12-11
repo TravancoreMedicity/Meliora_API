@@ -183,8 +183,26 @@ module.exports = {
     InsertMultiplePO: (req, res) => {
         const body = req.body;
         // const no = body.find((value) => value.req_slno);
-        const { crm_purchase_slno } = body[0]
-        updatePOAdd(crm_purchase_slno, async (err, result) => {
+        const {
+            crm_purchase_slno,
+            installation_commissioning = 1,
+            warranty = 0,
+            guarante = 0,
+            licence = 0,
+            insurence = 0,
+            commision_report = 0,
+            contract = 0
+        } = body[0];
+        updatePOAdd({
+            crm_purchase_slno,
+            installation_commissioning,
+            warranty,
+            guarante,
+            licence,
+            insurence,
+            commision_report,
+            contract
+        }, async (err, result) => {
 
             if (err) {
                 return res.status(200).json({

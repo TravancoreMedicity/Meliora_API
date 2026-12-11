@@ -1,6 +1,6 @@
 // dietdeliveryassign.controller.js
 
-const { CreateDietDeliveryAssignment, getCurrentAssignedFoodDetail, FetchDeliveryByAssigny, updateDeliveryStatus, UpdateDeliveryLogDetail, FetchAssignedItemStatus, fetchDeliveryLogDetail, UpdateAssignOrderDetail, getBillingSummary, getBillingDeliveryDetail, getBillingTransactions, getBystanderBill, getPatientDietBill, getPatientExtraOrder, createPatientBillingService, updateBulkPickingUpService, getDeliveryBillDetailsService, CreateBystanderBilling, getBystanderBillingDetails, createBillingPaymentService, getBillablePatientDetail, getProformaDetailsService, convertProformaToBill, insertOrderPacking, getOrderPackingByAssignment, createPrintQueueService, getCashSummaryDetails, getPaymentModeDetails, getPaymentHistoryDetail, getPaymentHistoryBillDetail, getCashReturnDetails, returnAmountSettlement, getReturnDetails, getEmployeePettyCashDetails, getBillCollectionSummary, getCollectionDetails, getEmployeePettyCashDetailsByClosingIds, getPendingBilledDetails, settleBilling, getTodaySettledBillDetails, getTodayDetailedSummary, getBillingItemDetails } = require("./dietorderassign.service");
+const { CreateDietDeliveryAssignment, getCurrentAssignedFoodDetail, FetchDeliveryByAssigny, updateDeliveryStatus, UpdateDeliveryLogDetail, FetchAssignedItemStatus, fetchDeliveryLogDetail, UpdateAssignOrderDetail, getBillingSummary, getBillingDeliveryDetail, getBillingTransactions, getBystanderBill, getPatientDietBill, getPatientExtraOrder, createPatientBillingService, updateBulkPickingUpService, getDeliveryBillDetailsService, CreateBystanderBilling, getBystanderBillingDetails, createBillingPaymentService, getBillablePatientDetail, getProformaDetailsService, convertProformaToBill, insertOrderPacking, getOrderPackingByAssignment, createPrintQueueService, getCashSummaryDetails, getPaymentModeDetails, getPaymentHistoryDetail, getPaymentHistoryBillDetail, getCashReturnDetails, returnAmountSettlement, getReturnDetails, getEmployeePettyCashDetails, getBillCollectionSummary, getCollectionDetails, getEmployeePettyCashDetailsByClosingIds, getPendingBilledDetails, settleBilling, getTodaySettledBillDetails, getTodayDetailedSummary, getBillingItemDetails, getBillHistory } = require("./dietorderassign.service");
 
 
 module.exports = {
@@ -1557,8 +1557,116 @@ module.exports = {
         });
     },
 
+    getBillHistory: (req, res) => {
+
+        const {
+            search,
+            fromDate,
+            toDate,
+            bill_type,
+            billing_status,
+            bill_pay_type,
+            bill_generated_location,
+            is_settled,
+            page = 1,
+            limit = 20
+        } = req.query;
+
+        // PAGINATION VALIDATION
+        const pageNumber = Number(page);
+        const limitNumber = Number(limit);
+
+        if (
+            !Number.isInteger(pageNumber) ||
+            pageNumber < 1 ||
+            !Number.isInteger(limitNumber) ||
+            limitNumber < 1 ||
+            limitNumber > 100
+        ) {
+            return res.status(200).json({
+                success: 0,
+                message: "Invalid pagination details!"
+            });
+        }
+
+        // DATE VALIDATION
+        const isValidDate = (date) => {
+            if (!date) return true;
+
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+                return false;
+            }
+
+            const parsed = new Date(`${date}T00:00:00Z`);
+
+            return !Number.isNaN(parsed.getTime()) &&
+                parsed.toISOString().slice(0, 10) === date;
+        };
+
+        if (!isValidDate(fromDate) || !isValidDate(toDate)) {
+            return res.status(200).json({
+                success: 0,
+                message: "Invalid billing date!"
+            });
+        }
+
+        if (fromDate && toDate && fromDate > toDate) {
+            return res.status(200).json({
+                success: 0,
+                message: "From date cannot be greater than To date!"
+            });
+        }
+
+        const filters = {
+            search: String(search || "").trim(),
+            fromDate,
+            toDate,
+            bill_type,
+            billing_status,
+            bill_pay_type,
+            bill_generated_location,
+            is_settled
+        };
+
+        getBillHistory(
+            filters,
+            pageNumber,
+            limitNumber,
+            (err, results) => {
+
+                if (err) {
+                    return res.status(200).json({
+                        success: 0,
+                        message: err.message || err
+                    });
+                }
+
+                if (results.bills.length === 0) {
+                    return res.status(200).json({
+                        success: 1,
+                        message: "No Bill History Found!",
+                        data: {
+                            bills: [],
+                            pagination: results.pagination
+                        }
+                    });
+                }
+
+                return res.status(200).json({
+                    success: 1,
+                    message: "Bill History Fetched Successfully!",
+                    data: results
+                });
+            }
+        );
+    },
+
+
 
 };
+
+
+
 
 
 

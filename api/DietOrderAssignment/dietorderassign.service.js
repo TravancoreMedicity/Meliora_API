@@ -5988,6 +5988,7 @@ ORDER BY dmc.created_at
             ddl.delivered_qty,
             ddl.delivered_time,
             ddl.develivered_by,
+            fbb.fb_bdc_no,
 
             im.item_name
 
@@ -6001,6 +6002,12 @@ ORDER BY dmc.created_at
 
         LEFT JOIN item_master im
             ON im.item_id = pid.item_id
+
+        LEFT JOIN fb_ipadmiss fi 
+            ON fi.fb_ip_no =  pi.admission_id
+
+        LEFT JOIN fb_bed fbb 
+            ON fbb.fb_bd_code = fi.fb_bd_code  
 
         WHERE pi.assignment_detail_id = ?
 
@@ -9112,7 +9119,187 @@ ORDER BY pbd.billing_detail_id;
         },
         )
     },
+
+
+    getBillHistory: (filters, page, limit, callback) => {
+
+        const {
+            search,
+            fromDate,
+            toDate,
+            bill_type,
+            billing_status,
+            bill_pay_type,
+            bill_generated_location,
+            is_settled
+        } = filters;
+
+        let conditions = [];
+        let params = [];
+
+        // SEARCH BILL NO / PATIENT ID / IP NUMBER
+        if (search) {
+            conditions.push(`
+            (
+                pb.bill_no LIKE ?
+                OR pb.patient_id LIKE ?
+                OR pb.admission_id LIKE ?
+            )
+        `);
+
+            const searchValue = `%${search}%`;
+
+            params.push(
+                searchValue,
+                searchValue,
+                searchValue
+            );
+        }
+
+        // DATE RANGE
+        if (fromDate) {
+            conditions.push(`pb.billing_date >= ?`);
+            params.push(fromDate);
+        }
+
+        if (toDate) {
+            conditions.push(`pb.billing_date <= ?`);
+            params.push(toDate);
+        }
+
+        // BILL TYPE
+        if (bill_type) {
+            conditions.push(`pb.bill_type = ?`);
+            params.push(bill_type);
+        }
+
+        // BILLING STATUS
+        if (billing_status) {
+            conditions.push(`pb.billing_status = ?`);
+            params.push(billing_status);
+        }
+
+        // PAYMENT TYPE
+        if (bill_pay_type) {
+            conditions.push(`pb.bill_pay_type = ?`);
+            params.push(bill_pay_type);
+        }
+
+        // BILL GENERATED LOCATION
+        if (bill_generated_location) {
+            conditions.push(`pb.bill_generated_location = ?`);
+            params.push(bill_generated_location);
+        }
+
+        // SETTLEMENT STATUS
+        if (is_settled) {
+            conditions.push(`pb.is_settled = ?`);
+            params.push(is_settled);
+        }
+
+        const whereQuery = conditions.length
+            ? `WHERE ${conditions.join(" AND ")}`
+            : "";
+
+        const offset = (page - 1) * limit;
+
+        // ==========================================
+        // COUNT QUERY
+        // ==========================================
+
+        const countQuery = `
+        SELECT COUNT(*) AS total
+        FROM patient_billing pb
+        ${whereQuery}
+    `;
+
+        // ==========================================
+        // BILL HISTORY QUERY
+        // ==========================================
+
+        const dataQuery = `
+        SELECT
+            pb.billing_id,
+            pb.bill_no,
+            pb.patient_id,
+            pb.admission_id,
+            pb.assignment_detail_id,
+            pb.billing_party_type,
+            pb.billing_date,
+            pb.bill_type,
+            pb.bill_generated_by,
+            pb.bill_generated_location,
+            pb.total_amount,
+            pb.paid_amount,
+            pb.balance_amount,
+            pb.billing_status,
+            pb.bill_pay_type,
+            pb.is_settled,
+            pb.settled_id,
+            pb.user_closing_id,
+            pb.closing_id,
+            pb.created_by,
+            pb.created_at,
+            fbb.fb_bdc_no
+
+        FROM patient_billing pb
+        LEFT JOIN fb_ipadmiss fi ON fi.fb_ip_no =   pb.admission_id
+        LEFT JOIN fb_bed fbb ON fbb.fb_bd_code =   fi.fb_bd_code  
+
+        ${whereQuery}
+
+        ORDER BY
+            pb.billing_date DESC,
+            pb.billing_id DESC
+
+        LIMIT ? OFFSET ?
+    `;
+
+        // ==========================================
+        // EXECUTE COUNT
+        // ==========================================
+
+        executeQuery(countQuery, params, (countError, countResults) => {
+
+            if (countError) {
+                return callback(countError);
+            }
+
+            const total = Number(countResults[0].total);
+
+            // ==========================================
+            // EXECUTE BILL HISTORY
+            // ==========================================
+
+            executeQuery(
+                dataQuery,
+                [...params, limit, offset],
+                (dataError, results) => {
+
+                    if (dataError) {
+                        return callback(dataError);
+                    }
+
+                    return callback(null, {
+                        bills: results,
+
+                        pagination: {
+                            page,
+                            limit,
+                            total,
+                            totalPages: Math.ceil(total / limit),
+                            hasNextPage: page * limit < total,
+                            hasPreviousPage: page > 1
+                        }
+                    });
+                }
+            );
+        });
+    },
 }
+
+
+
 
 
 

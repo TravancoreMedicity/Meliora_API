@@ -3244,14 +3244,28 @@ ORDER BY
     getempdetail: (data, callBack) => {
         pool.query(
             `
-            select 
-                em_department,em_dept_section,em_name,desg_name,complaint_dept_slno
-            from 
-                co_employee_master
-            left join  co_designation on co_employee_master.em_designation = co_designation.desg_slno
-            left join  cm_complaint_dept on cm_complaint_dept.department_slno = co_employee_master.em_department
-             where 
-                em_id = ?`,
+SELECT 
+    em_department,
+    em_dept_section,
+    em_name,
+    desg_name,
+    complaint_dept_slno,
+    dept_name,
+    sec_name
+FROM
+    co_employee_master
+        LEFT JOIN
+    co_department_mast ON co_employee_master.em_department = co_department_mast.dept_id
+        LEFT JOIN
+    co_deptsec_mast ON co_employee_master.em_dept_section = co_deptsec_mast.sec_id
+        LEFT JOIN
+    co_designation ON co_employee_master.em_designation = co_designation.desg_slno
+        LEFT JOIN
+    cm_complaint_dept ON cm_complaint_dept.department_slno = co_employee_master.em_department
+WHERE
+    em_id = ?
+                
+                `,
             [
                 data
             ]

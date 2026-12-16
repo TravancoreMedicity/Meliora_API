@@ -125,7 +125,11 @@ LEFT JOIN diet_template dt
     AND DATE(NOW()) BETWEEN DATE(dt.effective_from) AND DATE(dt.effective_to)
 
 WHERE ns.fb_ns_code = ?
-AND (dp.fb_ipc_curstatus IS NULL OR dp.fb_ipc_curstatus <> 'PCO')  
+AND dp.fb_ipc_curstatus <> 'PCO'
+ AND (
+        dp.fb_dmd_date IS NULL
+        OR dp.fb_dmd_date > DATE_SUB(NOW(), INTERVAL 6 HOUR)
+      ) 
 
 ORDER BY dp.fb_ip_no DESC;
             `,

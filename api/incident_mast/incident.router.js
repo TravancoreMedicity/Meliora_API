@@ -119,6 +119,7 @@ const { IncidetDetailInsert, IncidentDetailsUpdate, UpdateMarkedIncidentDetails,
     getNotificationConfigController,
     updateNotificationConfigController,
     getCurrentLevelStatus,
+    getAllLevelMasterDetails,
 } = require('./incident.controller');
 const { uploadFileIncidentService,
     getIncidentFiles,
@@ -242,7 +243,7 @@ router.post('/initiator', normalRateLimiter, checkToken, getIncidentInitiator)
 
 router.post('/firstlevel', normalRateLimiter, checkToken, getCurrentEmployeeLevelOne)
 
-router.get('/getlevelstatus/:incidentNo',normalRateLimiter,checkToken,getCurrentLevelStatus)
+router.get('/getlevelstatus/:incidentNo', normalRateLimiter, checkToken, getCurrentLevelStatus)
 
 
 
@@ -414,6 +415,16 @@ router.patch(
     checkToken,
     updateNotificationConfigController
 );
+
+
+
+
+router.get(
+    '/getall-lm-details',
+    normalRateLimiter,
+    checkToken,
+    getAllLevelMasterDetails
+)
 
 /**
  * 

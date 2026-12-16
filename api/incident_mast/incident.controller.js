@@ -145,6 +145,7 @@ const {
     insertNotificationConfig,
     getRegistrationEmployee,
     getCurrentLevelStatus,
+    getAllLevelMasterDetails,
 
 
 } = require('./incident.service');
@@ -4872,4 +4873,23 @@ module.exports = {
             });
         });
     },
+
+    getAllLevelMasterDetails: (req, res) => {
+        getAllLevelMasterDetails((err, result) => {
+            if (err) {
+                return res.json({
+                    success: 0,
+                    message: 'Fetch error',
+                    error: err
+                });
+            }
+
+            return res.json({
+                success: 1,
+                data: result
+            });
+        });
+    },
+
+
 }

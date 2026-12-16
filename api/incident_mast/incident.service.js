@@ -5582,6 +5582,49 @@ ORDER BY ld.level_count`;
             return callback(null, results);
         });
     },
+    getAllLevelMasterDetails: (callback) => {
+        const sql = `
+        SELECT
+            lm.level_master_id,
+            lm.dep_id,
+            dm.dept_name,
 
+            lm.sec_id,
+            sm.sec_name,
+
+            lm.module_slno,
+            mm.module_name,
+            mm.module_status,
+
+            lm.section_lvl_count,
+            lm.create_date,
+            lm.update_date
+
+        FROM meliora.co_level_master AS lm
+
+        LEFT JOIN meliora.co_department_mast AS dm
+            ON dm.dept_id = lm.dep_id
+
+        LEFT JOIN meliora.co_deptsec_mast AS sm
+            ON sm.sec_id = lm.sec_id
+            AND sm.dept_id = lm.dep_id
+
+        LEFT JOIN meliora.module_master AS mm
+            ON mm.module_slno = lm.module_slno
+
+        ORDER BY
+            dm.dept_name,
+            sm.sec_name,
+            mm.module_name,
+            lm.level_master_id
+    `;
+
+        pool.query(sql, [], (error, results) => {
+            if (error) {
+                return callback(error);
+            }
+            return callback(null, results);
+        });
+    },
 
 }

@@ -1,5 +1,7 @@
 const { pool, psspool, hspgspool } = require('../../config/database')
+
 module.exports = {
+
     IncidetDetailInsert: (data, callback) => {
         pool.query(
             `INSERT INTO incident_master
@@ -163,6 +165,7 @@ module.exports = {
             }
         )
     },
+
     IdentifErrorIncidentUpdate: (data, callback) => {
         pool.query(
             `UPDATE 
@@ -192,6 +195,7 @@ module.exports = {
             }
         )
     },
+
     FallsIncidentUpdate: (data, callback) => {
         pool.query(
             `UPDATE 
@@ -221,6 +225,7 @@ module.exports = {
             }
         )
     },
+    
     SentinelIncidentUpdate: (data, callback) => {
         pool.query(
             `UPDATE 

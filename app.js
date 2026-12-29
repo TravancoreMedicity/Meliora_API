@@ -377,6 +377,8 @@ const CanteenHighlightMapping = require('./api/canteenHighlightsMapping/highligh
 
 const dailycashclosing = require('./api/daily_cash_closing/dailycashclosing.router');
 
+const dietAssessmentRoutes = require("./api/dietAssessment/dietAssessment.routes");
+
 
 app.use(express.json({ limit: "50mb" }));
 
@@ -628,8 +630,8 @@ app.use("/api/therapyquestion", questionMasterRouter);
 app.use("/api/therapydevfollowup", therapyDevFollowUpRouter);
 app.use("/api/therapyoverallsummary", therapyOverallSummaryRouter);
 
-app.use('/api/cashclosing', dailycashclosing)
-
+app.use('/api/cashclosing', dailycashclosing);
+app.use("/api/diet-assessment", dietAssessmentRoutes);
 
 const { initCrfApprovalCron } = require("./cronjob/crfApprovalCron");
 initCrfApprovalCron();

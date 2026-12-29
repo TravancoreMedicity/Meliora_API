@@ -24,7 +24,9 @@ const {
     getTotalIpPatientList,
     getNewIpAdmissionDetails,
     updatePlanRemarks,
-    updateDieticianRemarks
+    updateDieticianRemarks,
+    DieticianDietPlanUpdate,
+    getCurrentActivePatient
 } = require('./patientdietplan.controller');
 
 const router = require('express').Router();
@@ -80,7 +82,17 @@ router.get('/new-admission', checkToken, getNewIpAdmissionDetails)
 
 router.post("/update-remarks", checkToken, updatePlanRemarks);
 
-
 router.post("/update-dremark", checkToken, updateDieticianRemarks);
 
+
+router.post("/dietplan-update", checkToken, DieticianDietPlanUpdate);
+
+
+router.post("/currentactive-patient", checkToken, getCurrentActivePatient);
+
+
+
 module.exports = router;
+
+
+

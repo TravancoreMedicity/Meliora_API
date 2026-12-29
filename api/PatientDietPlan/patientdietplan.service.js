@@ -157,6 +157,8 @@ ORDER BY dp.fb_ip_no DESC;
     dp.fb_do_code          AS do_code,
     dp.fb_doc_name         AS doc_name,
     dp.fb_ipc_curstatus,
+    dp.fb_dep_desc        AS dept_name,
+    dp.fb_ptd_dob        AS dob,
 
     rc.fb_rcc_desc,
     fb.fb_bdc_no,
@@ -173,6 +175,7 @@ ORDER BY dp.fb_ip_no DESC;
     pdp.dietitian_id,
     pdp.remarks,
     pdp.diet_type,
+    pdp.dietitian_remarks,
 
     pdm.diet_name,
     pdm.calories_per_day,
@@ -225,7 +228,7 @@ FROM fb_ipadmiss dp
 INNER JOIN patient_diet_plan pdp 
     ON dp.fb_pt_no = pdp.patient_id
     AND dp.fb_ip_no = pdp.admission_id
-    AND pdp.is_active = 1 AND pdp.diet_type = 'DIET'
+    AND pdp.is_active = 1
 
 LEFT JOIN fb_bed fb 
     ON dp.fb_bd_code = fb.fb_bd_code
@@ -274,6 +277,95 @@ AND (dp.fb_ipc_curstatus IS NULL OR dp.fb_ipc_curstatus <> 'PCO')
 ORDER BY dp.fb_ip_no DESC
             `,
             [ns_code],
+            (error, results) => {
+
+                if (error) return callBack(error);
+
+                return callBack(null, results);
+            }
+        );
+    },
+
+    getCurrentActivePatient: (ip_no, callBack) => {
+
+        pool.query(
+            `
+ SELECT 
+    dp.fb_ipad_slno        AS dietpt_slno,
+    dp.fb_ip_no            AS ip_no,
+    dp.fb_pt_no            AS pt_no,
+    dp.fb_ptc_name         AS ptc_ptname,
+    dp.fb_ptc_sex          AS ptc_sex,
+    dp.fb_ipd_date         AS ipd_date,
+    dp.fb_ipc_status       AS ipd_status,
+    dp.fb_do_code          AS do_code,
+    dp.fb_doc_name         AS doc_name,
+    dp.fb_ipc_curstatus,
+    dp.fb_dep_desc        AS dept_name,
+    dp.fb_ptd_dob        AS dob,
+
+    rc.fb_rcc_desc,
+    fb.fb_bdc_no,
+    dp.fb_bd_code          AS bd_code,
+    fb.fb_bed_slno,
+    rm.fb_rmc_desc,
+    rt.fb_rtc_desc,
+
+    pdp.plan_id,
+    pdp.diet_status,
+    pdp.start_date,
+    pdp.end_date,
+    pdp.diet_id,
+    pdp.dietitian_id,
+    pdp.remarks,
+    pdp.diet_type,
+    pdp.dietitian_remarks,
+
+    pdm.diet_name,
+    pdm.calories_per_day,
+    pdm.protein_per_day,
+    pdm.description,
+
+    ns.fb_ns_name,
+    ns.fb_ns_code,
+    ns.fb_nurse_stn_slno,
+
+    cm.em_name AS Dietecian_name
+
+ 
+FROM fb_ipadmiss dp  
+
+INNER JOIN patient_diet_plan pdp 
+    ON dp.fb_pt_no = pdp.patient_id
+    AND dp.fb_ip_no = pdp.admission_id
+    AND pdp.is_active = 1 
+
+LEFT JOIN fb_bed fb 
+    ON dp.fb_bd_code = fb.fb_bd_code
+
+LEFT JOIN fb_nurse_station_master ns 
+    ON fb.fb_ns_code = ns.fb_ns_code
+
+LEFT JOIN fb_room_type rt 
+    ON rt.fb_rt_code = fb.fb_rt_code
+
+LEFT JOIN fb_room_master rm 
+    ON fb.fb_rm_code = rm.fb_rm_code
+
+LEFT JOIN fb_room_category rc 
+    ON dp.fb_rc_code = rc.fb_rc_code
+
+LEFT JOIN patient_diet_master pdm 
+    ON pdp.diet_id = pdm.diet_id
+
+LEFT JOIN co_employee_master cm 
+    ON cm.em_id = pdp.dietitian_id
+
+WHERE dp.fb_ip_no = ?
+
+ORDER BY dp.fb_ip_no DESC
+            `,
+            [ip_no],
             (error, results) => {
 
                 if (error) return callBack(error);
@@ -1429,6 +1521,30 @@ WHERE bed.fb_ns_code IN (?)
         pool.query(
             sql,
             [remark, plan_id],
+            (err, results) => {
+                if (err) return callback(err);
+
+                return callback(null, results);
+            }
+        );
+    },
+    DieticianDietPlanUpdate: (data, callback) => {
+        const { plan_id, dietitian_remarks, diet_id, diet_type, updated_by } = data;
+        const sql = `
+        UPDATE patient_diet_plan
+        SET
+            dietitian_remarks = ?,
+            diet_id = ?,
+            diet_type = ?,
+            updated_by = ?
+        WHERE
+            plan_id = ?
+            AND is_active = 1
+    `;
+
+        pool.query(
+            sql,
+            [dietitian_remarks, diet_id, diet_type, updated_by, plan_id],
             (err, results) => {
                 if (err) return callback(err);
 

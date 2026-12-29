@@ -24,7 +24,9 @@ const {
     getNewAdmissionPatients,
     getLastDietProcessTime,
     updatePlanRemarks,
-    updateDieticianRemarks
+    updateDieticianRemarks,
+    DieticianDietPlanUpdate,
+    getCurrentActivePatient
 } = require('./patientdietplan.service');
 
 module.exports = {
@@ -130,6 +132,41 @@ module.exports = {
 
         });
     },
+    getCurrentActivePatient: (req, res) => {
+        const { ip_no } = req.body;
+
+        if (!ip_no) {
+            return res.status(200).json({
+                success: 0,
+                message: "PatientId is Missing"
+            });
+        }
+
+        getCurrentActivePatient(ip_no, (err, results) => {
+            if (err) {
+                return res.status(200).json({
+                    success: 0,
+                    message: err
+                });
+            }
+
+            if (!results || results.length === 0) {
+                return res.status(200).json({
+                    success: 1,
+                    message: "No Results Found",
+                    data: []
+                });
+            }
+
+            return res.status(200).json({
+                success: 2,
+                data: results,
+                message: "Fetched Successfully"
+            });
+
+        });
+    },
+
     getTemplateFoodStatus
         : (req, res) => {
             const { plan_id } = req.body;
@@ -753,6 +790,36 @@ module.exports = {
 
         });
     },
+
+    DieticianDietPlanUpdate: (req, res) => {
+        const data = req.body;
+
+        if (!data?.plan_id) {
+            return res.status(200).json({
+                success: 0,
+                message: "Plan ID Required"
+            });
+        }
+
+
+        DieticianDietPlanUpdate(data, (err, results) => {
+
+            if (err) {
+                return res.status(200).json({
+                    success: 0,
+                    message: err
+                });
+            }
+
+            return res.status(200).json({
+                success: 1,
+                data: results,
+                message: "Dietician Remark Changed Succesfuly"
+            });
+
+        });
+    },
+
 
 
 
